@@ -1,11 +1,22 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 import polars as pl
-from sqlalchemy import Engine, FromClause, Selectable, select, text
+from sqlalchemy import (
+    Engine,
+    FromClause,
+    Select,
+    Selectable,
+    String,
+    Uuid,
+    select,
+    text,
+)
+from sqlalchemy.types import TypeEngine
 
 if TYPE_CHECKING:
     import pyarrow as pa
@@ -55,13 +66,36 @@ class QueryExecutor:
 
         return df.iloc[:, 0] if df.shape[1] == 1 else df
 
-    def to_pl(self) -> pl.DataFrame | pl.Series:
+    def to_pl(
+        self,
+        *,
+        casts: Mapping[str, TypeEngine | type[TypeEngine]] | None = None,
+    ) -> pl.DataFrame | pl.Series:
         """
-        Returns query result as a Polars DataFrame or Series.
-        Similar to to_pd(), a single-column query returns a Series.
+        Returns query results as a Polars DataFrame or Series.
+        UUID columns are automatically cast to strings for Polars compatibility.
+        Optional casts specify SQL-level column type conversions.
         """
+        statement = self.statement
+        casts = casts or {}
+
+        if isinstance(statement, Select):
+            statement = statement.with_only_columns(
+                *(
+                    col.cast(casts[col.key]).label(col.key)
+                    if col.key in casts
+                    else col.cast(String).label(col.key)
+                    if isinstance(col.type, Uuid)
+                    else col
+                    for col in statement.selected_columns
+                ),
+                maintain_column_froms=True,
+            )
+        elif casts:
+            raise ValueError("Column casts require a SQLAlchemy Select statement")
+
         with self.engine.connect() as conn:
-            df = pl.read_database(self.statement, conn)
+            df = pl.read_database(statement, conn)
 
         return df.to_series(0) if df.width == 1 else df
 
