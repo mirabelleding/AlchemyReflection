@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from pprint import pprint as _pprint
 
 from sqlalchemy import (
@@ -82,25 +83,44 @@ class Database:
     def catalogue(
         self,
         keyword: str | None = None,
+        *,
+        schema: str | Sequence[str] | None = None,
         pprint: bool = False,
     ) -> dict[str, dict[str, list[str]]]:
         """
-        Return a dictionary of all schemas, tables, and views in the database.
-        Supports keyword filtering and optional pretty-printing of the results.
+        Return a dictionary of schemas, tables, and views in the database.
+        Supports keyword filtering, schema selection, and optional pretty-printing.
+
+        Parameters
+        ----------
+        keyword : str | None
+            Case-insensitive substring used to filter table and view names.
+        schema : str | Sequence[str] | None
+            Schema or schemas to inspect. If None, inspect all available schemas.
+        pprint : bool
+            Whether to pretty-print the resulting catalogue.
         """
         inspector = inspect(self.engine)
+
+        schemas = (
+            inspector.get_schema_names()
+            if schema is None
+            else [schema] if isinstance(schema, str)
+            else schema
+        )
+
         catalogue = {
-            schema: {
-                "tables": inspector.get_table_names(schema=schema),
-                "views": inspector.get_view_names(schema=schema),
+            name: {
+                "tables": inspector.get_table_names(schema=name),
+                "views": inspector.get_view_names(schema=name),
             }
-            for schema in inspector.get_schema_names()
+            for name in schemas
         }
 
         if keyword is not None:
             keyword = keyword.lower()
             catalogue = {
-                schema: {
+                name: {
                     obj_type: [
                         obj
                         for obj in objects
@@ -108,15 +128,17 @@ class Database:
                     ]
                     for obj_type, objects in content.items()
                 }
-                for schema, content in catalogue.items()
+                for name, content in catalogue.items()
                 if any(
                     keyword in obj.lower()
                     for objects in content.values()
                     for obj in objects
                 )
             }
+
         if pprint:
             _pprint(catalogue)
+
         return catalogue
 
     def dispose(self) -> None:
