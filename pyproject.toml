@@ -36,7 +36,21 @@ dependencies = [
 
 [project.optional-dependencies]
 arrow = ["pyarrow>=15.0,<27.0"]
+
+psycopg = ["psycopg[binary]>=3.2,<4.0"]
 pyodbc = ["pyodbc>=5.0,<6.0"]
+pymysql = ["pymysql[rsa]>=1.1,<2.0"]
+oracledb = ["oracledb>=3.0,<27.0"]
+duckdb = ["duckdb-engine>=0.17,<0.18"]
+snowflake = ["snowflake-sqlalchemy>=1.11,<3.0"]
+bigquery = ["sqlalchemy-bigquery>=1.15,<2.0"]
+databricks = ["databricks-sqlalchemy>=2.0,<3.0"]
+
+test = [
+    "pytest>=8.0,<10.0",
+    "pytest-cov>=7.0,<8.0",
+    "testcontainers>=4.0,<5.0",
+]
 
 [project.urls]
 Repository = "https://github.com/mirabelleding/AlchemyReflection"

@@ -33,10 +33,7 @@ db = Database("postgresql+psycopg://user:password@localhost:5432/database_name")
 ```
 
 **Raw SQL Server ODBC connection string:**<br>
-*Install the optional pyodbc dependency*
-```bash
-pip install "AlchemyReflection[pyodbc]"
-```
+
 ```text
 DRIVER={ODBC Driver 18 for SQL Server};
 SERVER=server_name;
@@ -50,7 +47,9 @@ from alchemy_reflection import Database
 
 db = Database(os.environ["DB_ODBC"])
 ```
-Each `Database` instance maintains its own SQLAlchemy engine and reflected metadata. </br>
+Each `Database` instance maintains its own SQLAlchemy engine and reflected metadata.
+
+*The installation of corresponding database driver and dialect dependencies are required.*
 
 ## Basic Usage
 ```python
@@ -63,7 +62,7 @@ from alchemy_reflection import Database
 db = Database(os.environ["DB_ODBC"])
 
 # Search and pretty-print matching tables and views
-db.catalogue("some keywords", pprint=True)
+db.catalogue(keyword="some keywords", schema="some_schema", pprint=True)
 
 # Instantiate a ReflectedTable
 table = db.reflect("schemaname.tablename")

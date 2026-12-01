@@ -127,10 +127,13 @@ class QueryExecutor:
 
     def to_records(self) -> list[dict[str, Any]]:
         """
-        Returns query results as a list of dictionaries, with each dictionary
-        representing a row and column names as keys.
+        Returns query results as a list of row-oriented dictionaries.
         """
-        return [row._asdict() for row in self.fetch()]
+        with self.engine.connect() as conn:
+            return [
+                dict(row)
+                for row in conn.execute(self.statement).mappings()
+        ]
 
     def to_scalar(self) -> Any:
         """
