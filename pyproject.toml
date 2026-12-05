@@ -52,6 +52,18 @@ test = [
     "testcontainers>=4.0,<5.0",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --cov=alchemy_reflection --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+source = ["alchemy_reflection"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
 [project.urls]
 Repository = "https://github.com/mirabelleding/AlchemyReflection"
 

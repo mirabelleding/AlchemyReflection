@@ -299,6 +299,9 @@ class QueryExecutor:
         if n_rows is not None and (type(n_rows) is not int or n_rows < 0):
             raise ValueError("n_rows must be a non-negative integer")
 
+        if n_rows == 0:
+            return []
+
         with self.engine.connect() as conn:
             result = conn.execute(self.statement)
             return result.all() if n_rows is None else result.fetchmany(n_rows)
