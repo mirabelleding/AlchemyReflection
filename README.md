@@ -99,15 +99,19 @@ reflected_table.select()
 | `fetch(n_rows=None)` | List of SQLAlchemy `Row` objects; all rows are retrieved by default |
 | `to_scalar()` | Scalar value from a single-row, single-column query |
 
+*`to_pd()`, `to_pl()`, `to_numpy()`, and `to_arrow()` support SQL-level type conversions via `casts`. Native pandas and Polars conversion parameters are also exposed, with `to_arrow()` inheriting those of `to_pl()`.*
 
 ```python
-from sqlalchemy import func, select
+import polars as pl
+from sqlalchemy import Float, func, select
 
 stmt = select(table.c.some_column)
 
-series = db.query(stmt).to_pd()
-array = db.query(stmt).to_numpy()
+series = db.query(stmt).to_pd(dtype="Float64")
+array = db.query(stmt).to_numpy(casts={"some_column": Float})
 rows = db.query(stmt).fetch(7)
+
+df = db.query(table).to_pl(schema_overrides={"some_column": pl.Float64})
 
 count_stmt = select(func.count()).select_from(table)
 count = db.query(count_stmt).to_scalar()
