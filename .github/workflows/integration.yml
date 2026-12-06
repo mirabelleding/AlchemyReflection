@@ -1,0 +1,54 @@
+name: Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: postgresql
+            extra: psycopg
+          - database: duckdb
+            extra: duckdb
+          - database: mssql
+            extra: pyodbc
+          - database: mysql
+            extra: pymysql
+          - database: oracle
+            extra: oracledb
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ODBC driver
+        if: matrix.database == 'mssql'
+        run: |
+          curl -fsSLO https://packages.microsoft.com/config/ubuntu/26.04/packages-microsoft-prod.deb
+          sudo dpkg -i packages-microsoft-prod.deb
+          rm packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+
+      - name: Install dependencies
+        run: python -m pip install -e ".[test,arrow,${{ matrix.extra }}]"
+
+      - name: Run integration tests
+        run: python -m pytest -m integration -k "${{ matrix.database }}" --no-cov
