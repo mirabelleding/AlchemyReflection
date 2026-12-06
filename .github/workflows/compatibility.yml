@@ -52,3 +52,37 @@ jobs:
 
       - name: Run compatibility tests
         run: python -m pytest -m compatibility -k "${{ matrix.database }}" --no-cov
+
+  bigquery:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      BIGQUERY_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+      BIGQUERY_DATASET: compatibility
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -e ".[test,arrow,bigquery]"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Run BigQuery compatibility tests
+        run: python -m pytest -m compatibility -k bigquery --no-cov

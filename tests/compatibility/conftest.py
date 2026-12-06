@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 from contextlib import ExitStack
+from uuid import uuid4
 
 import pytest
 from alchemy_reflection import Database
@@ -10,7 +12,14 @@ from sqlalchemy.engine import make_url
 
 @pytest.fixture(
     scope="session",
-    params=["postgresql", "duckdb", "mssql", "mysql", "oracle"],
+    params=[
+        "postgresql",
+        "duckdb",
+        "mssql",
+        "mysql",
+        "oracle",
+        "bigquery",
+    ],
 )
 def db(request):
     with ExitStack() as stack:
@@ -80,6 +89,18 @@ def db(request):
                     query={"service_name": "FREEPDB1"},
                 )
 
+            case "bigquery":
+                project = os.getenv("BIGQUERY_PROJECT")
+                dataset = os.getenv("BIGQUERY_DATASET")
+
+                if not project or not dataset:
+                    if os.getenv("CI") == "true":
+                        pytest.fail("BigQuery CI configuration is missing")
+
+                    pytest.skip("BigQuery environment variables are not configured")
+
+                conn = f"bigquery://{project}/{dataset}"
+
         database = Database(conn)
         stack.callback(database.dispose)
 
@@ -94,11 +115,31 @@ def schema(db):
         "mssql": "dbo",
         "mysql": "test",
         "oracle": "test_user",
+        "bigquery": os.getenv("BIGQUERY_DATASET", "compatibility"),
     }[db.engine.dialect.name]
 
 
 @pytest.fixture(scope="session")
 def table(db, schema):
+    if db.engine.dialect.name == "bigquery":
+        source = f"{schema}.sample_{uuid4().hex[:12]}"
+
+        db.execute(f"""
+            CREATE TABLE `{source}` AS
+            SELECT 1 AS id, 'row_1' AS name, 100 AS value
+            UNION ALL
+            SELECT 2, 'row_2', 200
+            UNION ALL
+            SELECT 3, 'row_3', 300
+        """)
+
+        try:
+            yield db.reflect(source)
+        finally:
+            db.execute(f"DROP TABLE IF EXISTS `{source}`")
+
+        return
+
     metadata = MetaData()
 
     sample = Table(
@@ -112,15 +153,17 @@ def table(db, schema):
 
     metadata.create_all(db.engine)
 
-    db.execute(
-        sample.insert(),
-        [
-            {"id": 1, "name": "row_1", "value": 100},
-            {"id": 2, "name": "row_2", "value": 200},
-            {"id": 3, "name": "row_3", "value": 300},
-        ],
-    )
+    try:
+        db.execute(
+            sample.insert(),
+            [
+                {"id": 1, "name": "row_1", "value": 100},
+                {"id": 2, "name": "row_2", "value": 200},
+                {"id": 3, "name": "row_3", "value": 300},
+            ],
+        )
 
-    yield db.reflect(f"{schema}.sample")
+        yield db.reflect(f"{schema}.sample")
 
-    metadata.drop_all(db.engine)
+    finally:
+        metadata.drop_all(db.engine)

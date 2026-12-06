@@ -11,7 +11,7 @@ pytestmark = pytest.mark.compatibility
 def test_catalogue(db, schema, table):
     catalogue = db.catalogue(schema=schema)
 
-    assert "sample" in catalogue[schema]["tables"]
+    assert table.name in catalogue[schema]["tables"]
 
 
 def test_reflection(table):
@@ -101,6 +101,9 @@ def test_execution(db, table):
 
 
 def test_execution_rollback(db, table):
+    if db.engine.dialect.name == "bigquery":
+        pytest.skip("BigQuery Sandbox does not support DML")
+
     with (
         pytest.raises(RuntimeError, match="Rollback"),
         db.execution(
