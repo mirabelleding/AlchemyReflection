@@ -5,7 +5,7 @@ import pyarrow as pa
 import pytest
 from sqlalchemy import String, func, select
 
-pytestmark = pytest.mark.integration
+pytestmark = pytest.mark.compatibility
 
 
 def test_catalogue(db, schema, table):
@@ -87,3 +87,34 @@ def test_casts(db, table, method):
     )
 
     assert values == ["100", "200", "300"]
+
+
+def test_execution(db, table):
+    with db.execution(
+        select(table.c.value).order_by(table.c.id)
+    ) as result:
+        values = result.scalars().all()
+
+    assert values == [100, 200, 300]
+    assert result.closed
+    assert result.connection.closed
+
+
+def test_execution_rollback(db, table):
+    with (
+        pytest.raises(RuntimeError, match="Rollback"),
+        db.execution(
+            table.insert().values(
+                id=999,
+                name="row_999",
+                value=999,
+            )
+        ),
+    ):
+        raise RuntimeError("Rollback")
+
+    assert db.query(
+        select(func.count())
+        .select_from(table)
+        .where(table.c.id == 999)
+    ).to_scalar() == 0

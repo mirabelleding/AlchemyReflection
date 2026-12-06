@@ -169,7 +169,7 @@ class Database:
         if isinstance(statement, str):
             statement = text(statement)
 
-        with self.engine.begin() as conn, conn.execute(statement, parameters) as result:
+        with self.execution(statement, parameters) as result:
             return result.rowcount
 
     @contextmanager

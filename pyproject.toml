@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "AlchemyReflection"
-version = "0.1.2"
+version = "0.2.0"
 
 description = """An object-oriented interface for SQLAlchemy, \
 providing database reflection, statement execution, and query result retrieval \
@@ -30,6 +30,7 @@ classifiers = [
 
 dependencies = [
     "sqlalchemy>=2.0,<3.0",
+    "numpy>=1.26,<3.0",
     "pandas>=2.0,<4.0",
     "polars>=1.0,<3.0",
 ]
@@ -52,9 +53,9 @@ test = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --cov=alchemy_reflection --cov-report=term-missing -m 'not integration'"
+addopts = "-ra --cov=alchemy_reflection --cov-report=term-missing -m 'not compatibility'"
 markers = [
-    "integration: cross-dialect database integration tests",
+    "compatibility: cross-dialect database compatibility tests",
 ]
 
 [tool.coverage.run]

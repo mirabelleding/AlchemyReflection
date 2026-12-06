@@ -1,6 +1,14 @@
 # AlchemyReflection
 
-[![PyPI](https://img.shields.io/pypi/v/AlchemyReflection)](https://pypi.org/project/AlchemyReflection/)
+[![PyPI](https://img.shields.io/pypi/v/AlchemyReflection?style=flat-square&label=PyPI)](https://pypi.org/project/AlchemyReflection/)
+&nbsp;
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square)](https://pypi.org/project/AlchemyReflection/)
+&nbsp;
+[![License](https://img.shields.io/github/license/mirabelleding/AlchemyReflection?style=flat-square&label=License)](LICENSE)
+</br>
+[![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/AlchemyReflection/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/AlchemyReflection/actions/workflows/tests.yml)
+&nbsp;
+[![Compatibility](https://img.shields.io/github/actions/workflow/status/mirabelleding/AlchemyReflection/compatibility.yml?branch=main&style=flat-square&label=Compatibility)](https://github.com/mirabelleding/AlchemyReflection/actions/workflows/compatibility.yml)
 
 A lightweight Python package built on SQLAlchemy for database connection management, table reflection, schema inspection, statement execution, and query result retrieval.
 
@@ -98,7 +106,7 @@ reflected_table.select()
 | `fetch(n_rows=None)` | List of SQLAlchemy `Row` objects; all rows are retrieved by default |
 | `to_scalar()` | Scalar value from a single-row, single-column query |
 
-*`to_pd()`, `to_pl()`, `to_numpy()`, and `to_arrow()` support SQL-level type conversions via `casts`. Native pandas and Polars conversion parameters are also exposed, with `to_arrow()` inheriting those of `to_pl()`.*
+*`to_pd()`, `to_pl()`, `to_numpy()`, and `to_arrow()` support SQL-level type conversions via `casts` for SQLAlchemy `Select` statements. Native pandas and Polars conversion parameters are also exposed, with `to_arrow()` inheriting those of `to_pl()`.*
 
 ```python
 import polars as pl
@@ -162,6 +170,7 @@ dialect and driver. Result rows must be consumed within the `execution()` contex
 ## Advanced SQLAlchemy Queries
 
 SQL construction remains entirely native to SQLAlchemy. Below are examples of advanced query expressions and with DataFrame operations.
+
 ```python
 import hashlib
 from sqlalchemy import select, func, exists, or_
@@ -256,6 +265,28 @@ test.dispose()
 `ReflectedTable.__getattr__()` forwards unresolved attributes to the underlying SQLAlchemy `Table` first, then to `QueryExecutor`.
 
 `ReflectedTable.__clause_element__()` enables SQLAlchemy expression coercion. The explicit `.sa` attribute exposes the underlying SQLAlchemy `Table` when a native table object is required.
+
+## Optional Dependencies
+
+Optional dependency groups are provided for additional database dialects and result conversion capabilities.
+
+| Extra | Database / Functionality | Dependency |
+| --- | --- | --- |
+| `arrow` | Apache Arrow | `pyarrow` |
+| `psycopg` | PostgreSQL | `psycopg[binary]` |
+| `pyodbc` | SQL Server | `pyodbc` |
+| `pymysql` | MySQL / MariaDB | `pymysql[rsa]` |
+| `duckdb` | DuckDB | `duckdb-sqlalchemy` |
+| `oracledb` | Oracle | `oracledb` |
+| `bigquery` | Google BigQuery | `sqlalchemy-bigquery[bqstorage]` |
+
+Install one or multiple extras as required:
+
+```bash
+pip install "AlchemyReflection[psycopg,arrow]"
+```
+
+Database drivers may require additional system-level dependencies or configuration.
 
 
 ## Design Philosophy

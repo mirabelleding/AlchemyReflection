@@ -112,15 +112,14 @@ def table(db, schema):
 
     metadata.create_all(db.engine)
 
-    with db.engine.begin() as conn:
-        conn.execute(
-            sample.insert(),
-            [
-                {"id": 1, "name": "row_1", "value": 100},
-                {"id": 2, "name": "row_2", "value": 200},
-                {"id": 3, "name": "row_3", "value": 300},
-            ],
-        )
+    db.execute(
+        sample.insert(),
+        [
+            {"id": 1, "name": "row_1", "value": 100},
+            {"id": 2, "name": "row_2", "value": 200},
+            {"id": 3, "name": "row_3", "value": 300},
+        ],
+    )
 
     yield db.reflect(f"{schema}.sample")
 
