@@ -14,11 +14,14 @@ from .execution import QueryExecutor
 
 class ReflectedTable:
     """
-    Extends the SQLAlchemy Table interface with query execution and result
-    retrieval methods from QueryExecutor.
+    Extends the SQLAlchemy Table interface with extended query execution
+    and result retrieval capabilities.
 
-    Unresolved attributes are delegated to the underlying SQLAlchemy Table
-    first, then to QueryExecutor.
+    Unresolved attributes are delegated to the underlying SQLAlchemy
+    Table first, then to QueryExecutor.
+
+    The underlying Table is accessible through the sa attribute,
+    and the wrapper can be used within SQLAlchemy expressions.
     """
     def __init__(
         self,
@@ -48,8 +51,11 @@ class ReflectedTable:
 
     def inspect(self) -> None:
         """
-        Pretty-print the reflected table's metadata and structural information,
-        including its columns, constraints, and other table properties.
+        Pretty-prints the reflected table's structural metadata, including
+        columns, data types, nullability, primary keys, foreign keys,
+        indexes, and constraints.
+
+        Uses the metadata of the underlying SQLAlchemy Table.
         """
         meta = {
             "schema": self.sa.schema,

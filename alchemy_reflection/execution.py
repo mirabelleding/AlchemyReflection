@@ -9,6 +9,7 @@ import polars as pl
 from sqlalchemy import (
     Engine,
     FromClause,
+    Row,
     Select,
     Selectable,
     String,
@@ -33,13 +34,14 @@ from ._typing import (
 
 class QueryExecutor:
     """
-    Execute SQL statements and retrieve results in multiple formats.
+    Provides deferred query execution and result retrieval in multiple
+    formats, including pandas, Polars, NumPy, and PyArrow.
 
-    Supports SQLAlchemy selectable constructs, ReflectedTable, and raw
-    SQL strings. Table-like inputs are converted into SQLAlchemy Select
-    objects, while SQL strings are converted into TextClause objects.
+    Supports SQLAlchemy selectable constructs, ReflectedTable instances,
+    and raw SQL strings. Table-like inputs are converted into Select
+    objects, while raw SQL strings are converted into TextClause objects.
 
-    Execution is deferred until a result retrieval method is called.
+    Execution is deferred until a result retrieval method is invoked.
     """
     def __init__(
         self,
@@ -100,6 +102,7 @@ class QueryExecutor:
         ----------
         casts : mapping, optional
             Column names mapped to SQLAlchemy types for SQL-level conversion.
+            Requires a SQLAlchemy Select statement.
         dtype : dtype or mapping, optional
             Data type for the resulting data or column names mapped to pandas
             data types.
@@ -117,8 +120,14 @@ class QueryExecutor:
 
         Returns
         -------
-        Results containing a single data column are returned as a Series;
-        otherwise, a DataFrame is returned.
+        pandas.DataFrame or pandas.Series
+            Results containing a single data column are returned as a Series;
+            otherwise, a DataFrame is returned.
+
+        Raises
+        ------
+        TypeError
+            If casts are specified for a statement other than a SQLAlchemy Select.
 
         Examples
         --------
@@ -150,14 +159,15 @@ class QueryExecutor:
         """
         Returns query results as a Polars DataFrame or Series.
 
-        Single-column results are returned as a Series. UUID columns are
-        automatically cast to strings for Polars compatibility unless explicitly
-        cast or assigned an Object dtype through schema_overrides.
+        Single-column results are returned as a Series. For SQLAlchemy Select
+        statements, UUID columns are automatically cast to strings unless
+        explicitly cast or assigned an Object dtype through schema_overrides.
 
         Parameters
         ----------
         casts : mapping, optional
             Column names mapped to SQLAlchemy types for SQL-level conversion.
+            Requires a SQLAlchemy Select statement.
         schema_overrides : mapping, optional
             Column names mapped to Polars data types, overriding inferred types.
         infer_schema_length : int or None, default 100
@@ -168,6 +178,12 @@ class QueryExecutor:
         -------
         polars.DataFrame or polars.Series
             Query results in Polars format.
+
+        Raises
+        ------
+        TypeError
+            If casts are specified for a statement other than a SQLAlchemy Select.
+
         """
         casts = dict(casts or {})
 
@@ -202,10 +218,33 @@ class QueryExecutor:
     ) -> np.ndarray:
         """
         Returns query results as a NumPy array.
-        Single-column results are returned as 1D arrays, while multi-column
-        results retain their 2D structure.
-        The dtype is inferred by default and can be explicitly specified
-        to control type conversion or preserve mixed types.
+
+        Single-column results are returned as one-dimensional arrays,
+        while multi-column results retain their two-dimensional structure.
+
+        Parameters
+        ----------
+        dtype : dtype, optional
+            NumPy data type for the resulting array. If None, the data type
+            is inferred from the retrieved values. Specify object to avoid
+            coercion to a common numeric or string data type.
+        casts : mapping, optional
+            Column names mapped to SQLAlchemy types for SQL-level conversion.
+            Requires a SQLAlchemy Select statement.
+
+        Returns
+        -------
+        numpy.ndarray
+            Query results as a one-dimensional or two-dimensional array.
+
+        Raises
+        ------
+        TypeError
+            If casts are specified for a statement other than a SQLAlchemy Select.
+
+        Examples
+        --------
+        >>> db.query(select(table.c.id)).to_numpy()
         """
         statement = self._apply_casts(casts)
 
@@ -229,14 +268,16 @@ class QueryExecutor:
         """
         Returns query results as a PyArrow Table or Array.
 
-        Single-column results are returned as an Array. Result retrieval
-        and schema inference are delegated to to_pl(), followed by
-        conversion to Arrow. Requires the optional PyArrow dependency.
+        Single-column results are returned as an Array. Result retrieval,
+        schema inference, and UUID handling are delegated to to_pl(),
+        followed by conversion to Arrow. Requires the optional PyArrow
+        dependency.
 
         Parameters
         ----------
         casts : mapping, optional
             Column names mapped to SQLAlchemy types for SQL-level conversion.
+            Requires a SQLAlchemy Select statement.
         schema_overrides : mapping, optional
             Column names mapped to Polars data types, overriding inferred types.
         infer_schema_length : int or None, default 100
@@ -247,6 +288,11 @@ class QueryExecutor:
         -------
         pyarrow.Table or pyarrow.Array
             Query results in Arrow format.
+
+        Raises
+        ------
+        TypeError
+            If casts are specified for a statement other than a SQLAlchemy Select.
 
         See Also
         --------
@@ -264,7 +310,8 @@ class QueryExecutor:
 
     def to_records(self) -> list[dict[str, Any]]:
         """
-        Returns query results as a list of row-oriented dictionaries.
+        Returns query results as a list of row-oriented dictionaries,
+        with column names as keys and corresponding row values as values.
         """
         with self.engine.connect() as conn:
             return [
@@ -274,12 +321,29 @@ class QueryExecutor:
 
     def to_scalar(self) -> Any:
         """
-        Returns the scalar value from a query yielding exactly one row and column.
+        Returns the scalar value from a query yielding exactly one row
+        and one column.
+
         Unlike SQLAlchemy's Result.scalar(), this method enforces both
         row and column cardinality.
+
+        Returns
+        -------
+        Any
+            Scalar value returned by the query.
+
+        Raises
+        ------
+        ValueError
+            If the result does not contain exactly one column.
+        sqlalchemy.exc.NoResultFound
+            If the query returns no rows.
+        sqlalchemy.exc.MultipleResultsFound
+            If the query returns more than one row.
+
+        Examples
         --------
-        e.g.
-        >>> db.query(select(func.count()).select_from(sometable)).to_scalar()
+        >>> db.query(select(func.count()).select_from(table)).to_scalar()
         77
         """
         with self.engine.connect() as conn:
@@ -290,11 +354,30 @@ class QueryExecutor:
 
             return result.scalar_one()
 
-    def fetch(self, n_rows: int | None = None) -> list:
+    def fetch(self, n_rows: int | None = None) -> list[Row]:
         """
         Retrieves query results as a list of SQLAlchemy Row objects.
-        All rows are retrieved by default. Specify n_rows to limit the
-        number of rows returned.
+
+        Parameters
+        ----------
+        n_rows : int or None, default None
+            Maximum number of rows to retrieve. None retrieves all rows,
+            while zero returns an empty list without executing the query.
+
+        Returns
+        -------
+        list
+            Retrieved SQLAlchemy Row objects.
+
+        Raises
+        ------
+        ValueError
+            If n_rows is not None or a non-negative integer.
+            Boolean values are not accepted.
+
+        Examples
+        --------
+        >>> db.query(select(table)).fetch(10)
         """
         if n_rows is not None and (type(n_rows) is not int or n_rows < 0):
             raise ValueError("n_rows must be a non-negative integer")
