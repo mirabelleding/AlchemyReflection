@@ -7,8 +7,8 @@ name = "AlchemyReflection"
 version = "0.1.2"
 
 description = """An object-oriented interface for SQLAlchemy, \
-designed for database reflection, query execution, and result retrieval, \
-built around method chaining and native interoperability."""
+providing database reflection, statement execution, and query result retrieval \
+with an emphasis on method chaining and native interoperability."""
 
 readme = "README.md"
 requires-python = ">=3.10"
@@ -40,11 +40,10 @@ arrow = ["pyarrow>=15.0,<27.0"]
 psycopg = ["psycopg[binary]>=3.2,<4.0"]
 pyodbc = ["pyodbc>=5.0,<6.0"]
 pymysql = ["pymysql[rsa]>=1.1,<2.0"]
+duckdb = ["duckdb-sqlalchemy>=2.0,<3.0"]
 oracledb = ["oracledb>=3.0,<27.0"]
-duckdb = ["duckdb-engine>=0.17,<0.18"]
 snowflake = ["snowflake-sqlalchemy>=1.11,<3.0"]
-bigquery = ["sqlalchemy-bigquery>=1.15,<2.0"]
-databricks = ["databricks-sqlalchemy>=2.0,<3.0"]
+bigquery = ["sqlalchemy-bigquery[bqstorage]>=1.15,<2.0"]
 
 test = [
     "pytest>=8.0,<10.0",
@@ -54,7 +53,10 @@ test = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --cov=alchemy_reflection --cov-report=term-missing"
+addopts = "-ra --cov=alchemy_reflection --cov-report=term-missing -m 'not integration'"
+markers = [
+    "integration: cross-dialect database integration tests",
+]
 
 [tool.coverage.run]
 branch = true

@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/AlchemyReflection)](https://pypi.org/project/AlchemyReflection/)
 
-A lightweight Python package built on SQLAlchemy for database connection management, table reflection, schema inspection, and query result retrieval.
+A lightweight Python package built on SQLAlchemy for database connection management, table reflection, schema inspection, statement execution, and query result retrieval.
 
 Designed with an emphasis on API ergonomics and method chaining, the object-oriented interface extends SQLAlchemy functionality while preserving native interoperability.
 
@@ -49,8 +49,7 @@ db = Database(os.environ["DB_ODBC"])
 ```
 Each `Database` instance maintains its own SQLAlchemy engine and reflected metadata.
 
-*The installation of corresponding database driver and dialect dependencies are required.*
-
+*Database connectivity and reflection capabilities depend on the underlying SQLAlchemy dialect and driver. Installation of the corresponding dependencies is required.*
 ## Basic Usage
 ```python
 import os
@@ -85,9 +84,9 @@ reflected_table.alias("t")
 reflected_table.select()
 ```
 
-## Query Execution and Result Retrieval
+## Query and Result Retrieval
 
-`QueryExecutor` supports query execution and result retrieval for raw SQL statements, SQLAlchemy `Selectable`, and `ReflectedTable` instances. Its methods are accessible through `Database.query()` or directly through `ReflectedTable` interface.
+`QueryExecutor` supports query and result retrieval for raw SQL statements, SQLAlchemy `Selectable`, and `ReflectedTable` instances. Its methods are accessible through `Database.query()` or directly through `ReflectedTable` interface.
 
 | Method | Return Type |
 | --- | --- |
@@ -116,6 +115,49 @@ df = db.query(table).to_pl(schema_overrides={"some_column": pl.Float64})
 count_stmt = select(func.count()).select_from(table)
 count = db.query(count_stmt).to_scalar()
 ```
+
+## Statement Execution
+
+`Database.execute()` and `Database.execution()` support raw SQL statements
+and native SQLAlchemy executable constructs within managed transactions.
+
+| Method | Description |
+| --- | --- |
+| `execute()` | Executes immediately and returns the driver-reported row count |
+| `execution()` | Provides context-managed execution with access to the native SQLAlchemy `CursorResult` |
+
+```python
+db.execute("CREATE SCHEMA some_schema")
+
+db.execute(
+    table.insert(),
+    [
+        {"id": 1, "name": "Name_1"},
+        {"id": 2, "name": "Name_2"},
+    ],
+)
+
+db.execute(
+    table.update()
+    .where(table.c.id == 1)
+    .values(name="Name_3")
+)
+```
+
+```python
+with db.execution(
+    table.insert()
+    .values(name="Name_4")
+    .returning(table.c.id)
+) as result:
+    inserted_ids = result.scalars().all()
+```
+
+Transactions are committed upon successful completion and rolled back on
+failure, subject to the underlying database's transaction semantics.
+
+*Row count reporting and support for `RETURNING` depend on the underlying
+dialect and driver. Result rows must be consumed within the `execution()` context.*
 
 ## Advanced SQLAlchemy Queries
 
@@ -205,7 +247,7 @@ test.dispose()
 
 | Class | Attributes / Methods |
 | --- | --- |
-| `Database` | `engine`, `metadata`, `reflect()`, `catalogue()`, `query()` |
+| `Database` | `engine`, `metadata`, `reflect()`, `catalogue()`, `query()`, `execute()`, `execution()`, `dispose()` |
 | `ReflectedTable` | `sa`, `engine`, native SQLAlchemy `Table` attributes and methods, `inspect()`, delegated `QueryExecutor` methods |
 | `QueryExecutor` | `statement`, `engine`, `to_pd()`, `to_pl()`, `to_numpy()`, `to_arrow()`, `to_records()`, `fetch()`, `to_scalar()` |
 

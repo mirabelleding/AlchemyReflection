@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 import numpy as np
@@ -10,6 +10,7 @@ from sqlalchemy.types import TypeEngine
 
 SQLDtype = TypeEngine | type[TypeEngine]
 SQLCasts = Mapping[str, SQLDtype]
+SQLParameters = Mapping[str, Any] | Sequence[Mapping[str, Any]]
 
 PandasDtype = str | type | np.dtype | pd.api.extensions.ExtensionDtype
 PandasDtypeArg = PandasDtype | Mapping[str, PandasDtype]
