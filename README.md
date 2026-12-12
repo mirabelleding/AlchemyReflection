@@ -9,6 +9,8 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/mirabelleding/AlchemyReflection/tests.yml?branch=main&style=flat-square&label=Tests)](https://github.com/mirabelleding/AlchemyReflection/actions/workflows/tests.yml)
 &nbsp;
 [![Compatibility](https://img.shields.io/github/actions/workflow/status/mirabelleding/AlchemyReflection/compatibility.yml?branch=main&style=flat-square&label=Compatibility)](https://github.com/mirabelleding/AlchemyReflection/actions/workflows/compatibility.yml)
+&nbsp;
+[![Coverage](https://img.shields.io/badge/Coverage-%E2%89%A595%25-green?style=flat-square)](pyproject.toml)
 
 A lightweight Python package built on SQLAlchemy for database connection management, table reflection, schema inspection, statement execution, and query result retrieval.
 
