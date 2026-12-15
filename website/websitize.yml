@@ -1,0 +1,15 @@
+project:
+  title: AlchemyReflection
+  namespace: MI77-LAB
+  repository: auto
+  revision: null
+
+source:
+  entry: README.md
+  include:
+    - docs/**/*.md
+  order: []
+  trusted_html: false
+
+output: build/websitize
+theme: mi77
