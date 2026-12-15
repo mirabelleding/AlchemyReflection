@@ -3,8 +3,22 @@ name: Compatibility Tests
 on:
   push:
     branches: [main]
+    paths:
+      - 'tests/**'
+      - 'alchemy_reflection/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/compatibility.yml'
+
   pull_request:
     branches: [main]
+    paths:
+      - 'tests/**'
+      - 'alchemy_reflection/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/compatibility.yml'
+
   workflow_dispatch:
   workflow_call:
 
